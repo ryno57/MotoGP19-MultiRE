@@ -55,7 +55,23 @@ Pistes :
 
 ## 2. État actuel
 
-**Phase : Voie A épuisée (serveur local impossible). Décision : Voie B ou plan B.**
+**Phase : Voie A relancée via un mod C++ natif. Le client ouvre bien un socket UDP 27015, mais crashe sur une compétition non initialisée. Décision à prendre : continuer Voie A ou basculer Voie B / plan B.**
+
+### État au 2026-12-07
+
+- Jeu remis en **vanilla** : UE4SS désinstallé, exe original restauré,
+  `Engine.ini` vanilla, aucun mock, ports libres.
+- Le **mod C++ natif** est conservé dans `work/native-mod/` (source + DLL).
+- Il utilise `StaticFindObject_InternalSlow` + `ProcessEvent` et appelle
+  `OpenLevel(listen)` nativement.
+- Résultat : **UDP 27015 s'ouvre**, puis crash `EXCEPTION_ACCESS_VIOLATION`
+  à `0x358` (`mov r14, [rsi+0x358]`, `RSI=0`).
+- Cause : `[GameState+0x3A0]` = `ReplicatedCompetition`, dont la table
+  `+0x370`/`+0x378`/`+0x380` est vide (`0 / 0 / -1`).
+- Prochaine piste : appeler `SetupDefaultCompetition` / `StartLevel` avant
+  `OpenLevel`, ou remplir la compétition.
+
+Les paragraphes ci-dessous gardent l'historique des étapes précédentes.
 
 Le jeu démarre hors ligne jusqu'au menu principal.
 Le lancement en `-server` ne produit pas de socket d'écoute sur 7777.
