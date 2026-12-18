@@ -151,3 +151,37 @@ c'est l'état de la compétition.
 3. Si la compétition est initialisée, retester `OpenLevel(listen)` et vérifier
    que le crash disparaît.
 4. Si le serveur tient, tester un deuxième client sur le port 27015.
+
+## v0.6 : commandes de diagnostic et d'initialisation
+
+Le mod lit `work/native-trigger.txt` (première ligne, en minuscules) et
+écrit tout dans `work/native-mod.log` (en plus de la console UE4SS).
+
+Le GameState est celui écrit par `F12` (mod Lua `MGP19Dump`, fichier
+`work/native-diag.txt`) ; sinon le mod cherche le GameState du menu.
+
+Commandes :
+
+| Commande | Action |
+|---|---|
+| `inspect` | Logge la compétition répliquée : classe, nom, champs `+0x370/+0x378/+0x380`, slot vtable `+0x640`, et chaque compétition enfant (classe, `Level`). |
+| `setup` | Appelle `AIgnitionCompetition::SetupDefaultCompetition()` sur la compétition, puis re-logge l'état. |
+| `setupopen` | `setup`, puis l'ancien `OpenLevel(Mugello, listen)` via `GameplayStatics`. |
+| `startlevel` | Appelle `AIgnitionCompetition::StartLevel(true, "listen?game=...RaceGameMode_BP_C", None)`. |
+| `gameopen` | Descend dans la compétition composite courante et appelle `AIgnitionGameplayCompetition::OpenLevel(true, "listen?...", None)`. |
+| `auto` | `setup`, puis `gameopen` si une vraie compétition de gameplay est trouvée, sinon `open`. |
+| `open` | Ancien comportement : `OpenLevel(Mugello, listen)` via `GameplayStatics`. |
+
+Utilitaire : `tools/native-cmd.ps1 <commande>` écrit le fichier de
+déclenchement. Suivre le log avec :
+
+```powershell
+Get-Content F:\MotoGP19-MultiRE\work\native-mod.log -Wait
+```
+
+Séquence de test conseillée, au menu puis au planning d'un week-end :
+
+1. `inspect` pour voir la compétition et ses enfants.
+2. `setup`, puis `inspect` à nouveau.
+3. Si la table est remplie : `startlevel` ou `gameopen`.
+4. Vérifier le socket UDP et l'absence de crash.

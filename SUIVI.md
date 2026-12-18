@@ -1,7 +1,7 @@
 # MotoGP 19 — Community Host / MultiMod
 ## Fichier de suivi du projet
 
-Dernière mise à jour : 2026-11-10
+Dernière mise à jour : 2026-12-18
 
 ---
 
@@ -55,7 +55,7 @@ Pistes :
 
 ## 2. État actuel
 
-**Phase : Voie A relancée via un mod C++ natif. Le client ouvre bien un socket UDP 27015, mais crashe sur une compétition non initialisée. Décision à prendre : continuer Voie A ou basculer Voie B / plan B.**
+**Phase : Voie A confirmée et poursuivie (MotoGP 19 uniquement, objectif : multi communautaire façon GP Bikes). Le client ouvre un socket UDP 27015 via le mod C++ natif, mais crashe sur une compétition non initialisée. Mod v0.6 prêt pour le test d'initialisation de la compétition.**
 
 ### État au 2026-12-07
 
@@ -1186,6 +1186,35 @@ Fichiers :
 - `work/ue4ss-import/UE4SS.lib` : lib d'importation générée ;
 - `docs/NATIVE-MOD.md` : procédure et analyse ;
 - `tools/dump_threads.py`, `tools/dump_stack_scan.py` : analyse des dumps.
+
+### 2026-12-18 — Mod natif v0.6 : commandes d'init de compétition
+
+Décision : on ne change pas de jeu (pas de plan B) et on ne s'appuie plus sur
+le backend Milestone officiel (serveurs instables). La Voie A reste le seul
+axe : serveur hébergé chez un joueur, connexion directe, comme GP Bikes.
+
+Découverte dans le CXX dump : `AIgnitionCompetition` expose
+`SetupDefaultCompetition()`, `StartLevel(bool, FString, FName)` et
+`BeforeStartLevel()` ; `AIgnitionGameplayCompetition` expose `Level` (0x370),
+`GameMode` (0x380) et `OpenLevel(...)` ; `AIgnitionGameState` a bien
+`ReplicatedCompetition` en 0x3A0.
+
+Mod natif v0.6 (recompilé, déployé) :
+
+- lit `work/native-trigger.txt` et logge dans `work/native-mod.log` ;
+- commandes `inspect`, `setup`, `setupopen`, `startlevel`, `gameopen`,
+  `auto`, `open` ;
+- résolution du GameState via `F12` (mod Lua) ou le GameState du menu ;
+- lecture sûre de la mémoire (pas de crash sur pointeur invalide) ;
+- log de la classe réelle via `UObjectBase::GetClassPrivate` + `GetName`.
+
+Environnement : UE4SS v3.0.1 réinstallé dans le jeu, mod Lua `MGP19Dump`
+resynchronisé, `MGP19NativeMod` activé dans `mods.txt`. Backup :
+`backups/ue4ss-20261218-232648`.
+
+Prochain test en jeu : `inspect`, puis `setup`, puis `startlevel` /
+`gameopen`. Critère : la table composite n'est plus vide et le crash
+disparaît.
 
 ---
 
